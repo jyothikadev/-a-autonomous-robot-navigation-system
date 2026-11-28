@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Autonomous Robot Navigation System using A* Search with dynamic obstacle detection and knowledge base updates">
+  <title>A* Robot Navigation System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <header id="app-header">
+    <div class="header-content">
+      <div class="logo-group">
+        <div class="logo-icon">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+            <rect x="2" y="2" width="24" height="24" rx="6" stroke="currentColor" stroke-width="2"/>
+            <circle cx="10" cy="11" r="2.5" fill="currentColor"/>
+            <circle cx="18" cy="11" r="2.5" fill="currentColor"/>
+            <path d="M9 18 C9 18 11 21 14 21 C17 21 19 18 19 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>A* Robot Navigation</h1>
+          <p class="subtitle">Autonomous pathfinding with dynamic obstacle detection</p>
+        </div>
+      </div>
+      <div class="header-stats" id="header-stats">
+        <div class="stat-chip" id="stat-steps">
+          <span class="stat-label">Steps</span>
+          <span class="stat-value" id="steps-count">0</span>
+        </div>
+        <div class="stat-chip" id="stat-replans">
+          <span class="stat-label">Replans</span>
+          <span class="stat-value" id="replans-count">0</span>
+        </div>
+        <div class="stat-chip" id="stat-status">
+          <span class="stat-label">Status</span>
+          <span class="stat-value" id="status-text">Ready</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="app-main">
+    <div class="maps-container">
+      <!-- Actual Map -->
+      <section class="map-panel" id="actual-map-panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <div class="panel-dot actual-dot"></div>
+            <h2>Actual World</h2>
+          </div>
+          <span class="panel-badge">Ground Truth</span>
+        </div>
+        <div class="grid-wrapper">
+          <canvas id="actual-map-canvas"></canvas>
+        </div>
+      </section>
+
+      <!-- Robot's Knowledge Map -->
+      <section class="map-panel" id="knowledge-map-panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <div class="panel-dot knowledge-dot"></div>
+            <h2>Robot's Knowledge</h2>
+          </div>
+          <span class="panel-badge">Discovered</span>
+        </div>
+        <div class="grid-wrapper">
+          <canvas id="knowledge-map-canvas"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <!-- Controls -->
+    <section class="controls-panel" id="controls-panel">
+      <div class="controls-row">
+        <div class="control-group">
+          <label for="grid-size">Grid Size</label>
+          <input type="number" id="grid-size" min="5" max="50" value="15" step="1">
+        </div>
+        <div class="control-group">
+          <label for="obstacle-density">Obstacle Density</label>
+          <select id="obstacle-density">
+            <option value="0.1">Low (10%)</option>
+            <option value="0.2" selected>Medium (20%)</option>
+            <option value="0.3">High (30%)</option>
+            <option value="0.4">Very High (40%)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="vision-range">Vision Range</label>
+          <select id="vision-range">
+            <option value="1">1 Cell</option>
+            <option value="2" selected>2 Cells</option>
+            <option value="3">3 Cells</option>
+            <option value="5">5 Cells</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <label for="speed">Speed</label>
+          <select id="speed">
+            <option value="500">Slow</option>
+            <option value="200" selected>Normal</option>
+            <option value="80">Fast</option>
+            <option value="30">Very Fast</option>
+          </select>
+        </div>
+      </div>
+      <div class="controls-row buttons-row">
+        <button id="btn-generate" class="btn btn-secondary">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Generate Map
+        </button>
+        <button id="btn-select-start" class="btn btn-toggle" disabled>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>
+          Select Start
+        </button>
+        <button id="btn-select-goal" class="btn btn-toggle" disabled>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><polygon points="8,2 10,6.5 15,7 11.5,10.5 12.5,15 8,12.5 3.5,15 4.5,10.5 1,7 6,6.5" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
+          Select Goal
+        </button>
+        <div class="btn-separator"></div>
+        <button id="btn-start" class="btn btn-primary" disabled>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><polygon points="4,2 14,8 4,14" fill="currentColor"/></svg>
+          Start Navigation
+        </button>
+        <button id="btn-pause" class="btn btn-secondary" disabled>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3" y="2" width="4" height="12" rx="1" fill="currentColor"/><rect x="9" y="2" width="4" height="12" rx="1" fill="currentColor"/></svg>
+          Pause
+        </button>
+        <button id="btn-reset" class="btn btn-ghost" disabled>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8a6 6 0 1 1 1.76 4.24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><polyline points="2,4.5 2,8 5.5,8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Reset
+        </button>
+      </div>
+    </section>
+
+    <!-- Legend & Log -->
+    <div class="bottom-row">
+      <section class="legend-panel" id="legend-panel">
+        <h3>Legend</h3>
+        <div class="legend-grid">
+          <div class="legend-item"><span class="legend-swatch swatch-robot"></span>Robot</div>
+          <div class="legend-item"><span class="legend-swatch swatch-goal"></span>Goal</div>
+          <div class="legend-item"><span class="legend-swatch swatch-obstacle"></span>Known Obstacle</div>
+          <div class="legend-item"><span class="legend-swatch swatch-hidden"></span>Hidden Obstacle</div>
+          <div class="legend-item"><span class="legend-swatch swatch-path"></span>Planned Path</div>
+          <div class="legend-item"><span class="legend-swatch swatch-explored"></span>Explored (A*)</div>
+          <div class="legend-item"><span class="legend-swatch swatch-visible"></span>Robot's Vision</div>
+          <div class="legend-item"><span class="legend-swatch swatch-unknown"></span>Unknown</div>
+          <div class="legend-item"><span class="legend-swatch swatch-trail"></span>Trail</div>
+        </div>
+      </section>
+      <section class="log-panel" id="log-panel">
+        <h3>Activity Log</h3>
+        <div class="log-scroll" id="log-scroll">
+          <p class="log-empty">Generate a map to begin.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="astar.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
