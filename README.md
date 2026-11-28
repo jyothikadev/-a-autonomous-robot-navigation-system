@@ -57,4 +57,17 @@ This project explores how search algorithms and knowledge-based agents can be us
 - More complex environments and obstacle configurations.
 - Comparison with other pathfinding algorithms.
 - Improved dynamic path replanning.
+- 
+## Screenshots
 
+### Initial Interface
+![Initial Interface](initila%20interface.jpg)
+
+### Generated Grid Environment
+![Generated Grid Environment](generated%20grid%20environment.jpg)
+
+### Manual Selection
+![Manual Selection](manual%20selection.jpg)
+
+### Robot Navigating with Trail
+![Robot Navigating with Trail](robot%20navigating%20with%20trail.jpg)
